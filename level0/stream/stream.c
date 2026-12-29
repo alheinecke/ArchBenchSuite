@@ -932,14 +932,16 @@ void tuned_STREAM_Copy() {
       vec_vsx_st(vec_vsx_ld(0, &a[j]), 0, &c[j]);
 #endif
 #if defined(BENCH_RV64) && defined(USE_FLOAT)
-    size_t gvl = __riscv_vsetvl_e32m1(32);
-    for (j = start; j < start + chunk; j += 2) {
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e32m1(start + chunk - j);
       __riscv_vse32_v_f32m1(&c[j], __riscv_vle32_v_f32m1((&a[j]), gvl), gvl);
+      j += gvl;
     }
 #elif defined(BENCH_RV64)
-    size_t gvl = __riscv_vsetvl_e64m1(16);
-    for (j = start; j < start + chunk; j += 2) {
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e64m1(start + chunk - j);
       __riscv_vse64_v_f64m1(&c[j], __riscv_vle64_v_f64m1((&a[j]), gvl), gvl);
+      j += gvl;
     }
 #endif
 #if defined(BENCH_ARMV8) && defined(USE_FLOAT)
@@ -1035,11 +1037,7 @@ void tuned_STREAM_Scale(STREAM_TYPE scalar) {
   vector double vecscalar =
       vec_vsx_ld(0, (const unsigned char *)pumped_scalar); // <— FIXED
 #endif
-#if defined(BENCH_RV64) && defined(USE_FLOAT)
-  size_t gvl = __riscv_vsetvl_e32m1(32);
-  STREAM_TYPE vecscalar = scalar;
-#elif defined(BENCH_RV64)
-  size_t gvl = __riscv_vsetvl_e64m1(16);
+#if defined(BENCH_RV64)
   STREAM_TYPE vecscalar = scalar;
 #endif
 
@@ -1091,19 +1089,25 @@ void tuned_STREAM_Scale(STREAM_TYPE scalar) {
       vec_vsx_st(vec_mul(vecscalar, vec_vsx_ld(0, &c[j])), 0, &b[j]);
 #endif
 #if defined(BENCH_RV64) && defined(USE_FLOAT)
-    for (j = start; j < start + chunk; j += 4)
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e32m1(start + chunk - j);
       __riscv_vse32_v_f32m1(
           &b[j],
           __riscv_vfmul_vf_f32m1(__riscv_vle32_v_f32m1(&c[j], gvl), vecscalar,
                                  gvl),
           gvl);
+      j += gvl;
+    }
 #elif defined(BENCH_RV64)
-    for (j = start; j < start + chunk; j += 2)
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e64m1(start + chunk - j);
       __riscv_vse64_v_f64m1(
           &b[j],
           __riscv_vfmul_vf_f64m1(__riscv_vle64_v_f64m1(&c[j], gvl), vecscalar,
                                  gvl),
           gvl);
+      j += gvl;
+    }
 #endif
 #if defined(BENCH_ARMV8) && defined(USE_FLOAT)
     float32x4_t vecscalar = vdupq_n_f32(scalar);
@@ -1247,21 +1251,24 @@ void tuned_STREAM_Add() {
       vec_vsx_st(vec_add(vec_vsx_ld(0, &a[j]), vec_vsx_ld(0, &b[j])), 0, &c[j]);
 #endif
 #if defined(BENCH_RV64) && defined(USE_FLOAT)
-    size_t gvl = __riscv_vsetvl_e32m1(32);
-    for (j = start; j < start + chunk; j += 4)
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e32m1(start + chunk - j);
       __riscv_vse32_v_f32m1(
           &c[j],
           __riscv_vfadd_vv_f32m1(__riscv_vle32_v_f32m1((&a[j]), gvl),
                                  __riscv_vle32_v_f32m1((&b[j]), gvl), gvl),
           gvl);
+      j += gvl;
+    }
 #elif defined(BENCH_RV64)
-    size_t gvl = __riscv_vsetvl_e64m1(16);
-    for (j = start; j < start + chunk; j += 2) {
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e64m1(start + chunk - j);
       __riscv_vse64_v_f64m1(
           &c[j],
           __riscv_vfadd_vv_f64m1(__riscv_vle64_v_f64m1((&a[j]), gvl),
                                  __riscv_vle64_v_f64m1((&b[j]), gvl), gvl),
           gvl);
+      j += gvl;
     }
 #endif
 #if defined(BENCH_ARMV8) && defined(USE_FLOAT)
@@ -1377,11 +1384,7 @@ void tuned_STREAM_Triad(STREAM_TYPE scalar) {
   __attribute__((aligned(128))) STREAM_TYPE pumped_scalar[2] = {scalar, scalar};
   vector STREAM_TYPE vecscalar = vec_vsx_ld(0, pumped_scalar);
 #endif
-#if defined(BENCH_RV64) && defined(USE_FLOAT)
-  size_t gvl = __riscv_vsetvl_e32m1(32);
-  STREAM_TYPE vecscalar = scalar;
-#elif defined(BENCH_RV64)
-  size_t gvl = __riscv_vsetvl_e64m1(16);
+#if defined(BENCH_RV64)
   STREAM_TYPE vecscalar = scalar;
 #endif
 #pragma omp parallel
@@ -1471,19 +1474,25 @@ void tuned_STREAM_Triad(STREAM_TYPE scalar) {
           &a[j]);
 #endif
 #if defined(BENCH_RV64) && defined(USE_FLOAT)
-    for (j = start; j < start + chunk; j += 4)
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e32m1(start + chunk - j);
       __riscv_vse32_v_f32m1(
           &a[j],
           __riscv_vfmadd_vf_f32m1(__riscv_vle32_v_f32m1(&c[j], gvl), vecscalar,
                                   __riscv_vle32_v_f32m1(&b[j], gvl), gvl),
           gvl);
+      j += gvl;
+    }
 #elif defined(BENCH_RV64)
-    for (j = start; j < start + chunk; j += 2)
+    for (j = start; j < start + chunk;) {
+      size_t gvl = __riscv_vsetvl_e64m1(start + chunk - j);
       __riscv_vse64_v_f64m1(
           &a[j],
           __riscv_vfmadd_vf_f64m1(__riscv_vle64_v_f64m1(&c[j], gvl), vecscalar,
                                   __riscv_vle64_v_f64m1(&b[j], gvl), gvl),
           gvl);
+      j += gvl;
+    }
 #endif
 #if defined(BENCH_ARMV8) && defined(USE_FLOAT)
     float32x4_t vecscalar = vdupq_n_f32(scalar);
